@@ -53,6 +53,31 @@ npm run dev
 
 也可用 `PI_SWARM_UI=web pi` 启动 Pi，让普通 `/swarm` 自动打开网页。蜂群启动后，选 `@成员` 可将消息发到当前蜂群协作板，选「总面板」则交给协调者分派。网页服务只监听本机，随 Pi 会话关闭。
 
+## 安卓、iPhone 和移动浏览器
+
+手机是工作台，**Pi 和 pi-swarm 仍在电脑上运行**。手机可以查看当前蜂群、打开 Agent 记录、向协调者或指定成员发消息。启动蜂群及确认计划仍在电脑上的 Pi 终端进行；电脑休眠、断网或退出 Pi 后，手机无法继续操作。
+
+1. 在电脑上构建网页（`npm run build`），确认已有支持 `/swarm web` 的 pi-swarm。没接过网页桥接的话，先按上面的说明运行 `npm run connect:pi`。
+2. 在电脑和手机间建立私有网络（例如 Tailscale），再在电脑上配置**只对私有网络开放的 HTTPS 反向代理**，把手机访问的域名转发到 `127.0.0.1:5188`。代理应保留原始 `Host` 和 `Origin`，手机必须信任该域名的证书。不要用 Funnel、路由器端口转发或公开代理。
+3. 用该 HTTPS 地址和本地端口启动 Pi，例如（替换示例域名）：
+
+~~~sh
+PI_SWARM_WEB_ORIGIN=https://swarm.example.net PI_SWARM_WEB_PORT=5188 pi
+~~~
+
+4. 在 Pi 中运行 `/swarm web`。电脑网页展开「连接手机」，复制链接到手机浏览器打开。链接是当前会话的访问凭证，不要公开分享。`/swarm web off` 会使旧链接失效。固定端口一次供一个 Pi 网页会话使用。
+5. 安卓 Chrome 用菜单「添加到主屏幕」或「安装」；iPhone Safari 用分享菜单「添加到主屏幕」。如果从主屏幕打开时未连接，在「连接电脑上的 Pi」贴入同一个链接。主屏幕版仍需联网，不是 APK / IPA，也不支持离线执行。
+
+如果代理由 Caddy 管理，下面是已有可信证书时的示例。把私有地址、域名和证书路径换成自己的，确保仅可信设备能访问：
+
+~~~caddyfile
+swarm.example.net {
+    bind 100.64.0.10
+    tls /path/to/fullchain.pem /path/to/privkey.pem
+    reverse_proxy 127.0.0.1:5188
+}
+~~~
+
 ## 独立只读观察
 
 将 `.env.example` 复制为 `.env.local`，把 `SWARM_PROJECT` 指向执行 `/swarm` 的项目目录。重启 Vite 后，在工作台切到「本地运行」，选择当前或历史运行。此模式读取 `.pi/swarms/<run>/` 的已落盘数据，不会向现有蜂群投递；输入台可以复制转发指令到 Pi 终端。

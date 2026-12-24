@@ -55,7 +55,7 @@ export function Composer({mode,enabled,sessionWeb,canSend,run,onInspect,onReplay
  }
  function key(e){
   if(e.nativeEvent.isComposing||e.keyCode===229)return;
-  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();e.currentTarget.form.requestSubmit();}
+  if(e.key==='Enter'&&!e.shiftKey&&!matchMedia('(pointer: coarse)').matches){e.preventDefault();e.currentTarget.form.requestSubmit();}
   if(e.key==='ArrowUp'&&!draft.includes('\n')&&e.currentTarget.selectionStart===0&&e.currentTarget.selectionEnd===0&&cursor.current>0){e.preventDefault();if(cursor.current===sent.current.length)savedDraft.current=draft;setDraft(sent.current[--cursor.current]);}
   if(e.key==='ArrowDown'&&cursor.current<sent.current.length&&!draft.includes('\n')){e.preventDefault();setDraft(sent.current[++cursor.current]??savedDraft.current);}
  }
@@ -65,9 +65,9 @@ export function Composer({mode,enabled,sessionWeb,canSend,run,onInspect,onReplay
   {run&&<div className="recipient-picker" role="group" aria-label="选择收件人"><AtSign size={15}/>{recipients.map((a,i)=><button key={a.id??'panel'} type="button" className={a.role} disabled={busy} aria-pressed={a===recipient} onClick={()=>{setRecipient(i?a.id:null);setCopyStatus('');input.current?.focus();}}>{a.label}</button>)}</div>}
   <form onSubmit={submit} className="composer">
    <Command size={17} className="prompt-icon"/>
-   <textarea ref={input} aria-label="输入 Pi 提示词" rows={2} value={draft} maxLength={8000} onChange={e=>{setDraft(e.target.value);setCopyStatus('');cursor.current=sent.current.length;}} onKeyDown={key} disabled={!available} placeholder={run?'写给 '+recipient.label+'…':enabled?'输入要交给 Pi 的任务…':'在 .env.local 启用 SWARM_ENABLE_PI 后可发送'}/>
+   <textarea ref={input} aria-label="输入 Pi 提示词" rows={2} value={draft} maxLength={8000} onChange={e=>{setDraft(e.target.value);setCopyStatus('');cursor.current=sent.current.length;}} onKeyDown={key} disabled={!available} placeholder={run?'写给 '+recipient.label+'…':bridged?'蜂群运行后可发送':enabled?'输入要交给 Pi 的任务…':'在 .env.local 启用 SWARM_ENABLE_PI 后可发送'}/>
    {busy&&!bridged?<button type="button" className="send" aria-label="停止 Pi" onClick={()=>pending.current?.abort()}><Square size={15}/></button>:<button type="submit" className="send" aria-label={terminalOnly?'复制发往 Pi 终端的指令':'发送提示词'} disabled={busy||!available||!draft.trim()}>{terminalOnly?<Copy size={16}/>:<ArrowUp size={19}/>} </button>}
-   <div className="composer-hint"><span><kbd>Enter</kbd> {terminalOnly?'复制转发指令':'发送'} <kbd>Shift Enter</kbd> 换行</span><span><kbd>↑ / ↓</kbd> 历史输入</span></div>
+   <div className="composer-hint"><span className="touch-hint">回车换行，点右侧按钮{terminalOnly?'复制':'发送'}</span><span><kbd>Enter</kbd> {terminalOnly?'复制转发指令':'发送'} <kbd>Shift Enter</kbd> 换行</span><span><kbd>↑ / ↓</kbd> 历史输入</span></div>
   </form>
   {bridged&&copyStatus&&<p className="routing-note" role="alert">{copyStatus}</p>}
   {terminalOnly&&<p className="routing-note" role="status">{copyStatus||'网页无法直接接入正在运行的蜂群。复制指令后，在对应的 Pi 终端发送。'}</p>}

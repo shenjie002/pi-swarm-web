@@ -57,7 +57,7 @@ export function Home(){
       })}
      </svg>
     </a>
-    <figcaption><ArrowDownRight size={13}/><span>滑过蜂巢，点亮附近巢格</span></figcaption>
+    <figcaption><ArrowDownRight size={13}/><span className="pointer-note">滑过蜂巢，点亮附近巢格</span><span className="touch-hint">轻点蜂巢，进入工作台</span></figcaption>
    </figure>
   </main>
   <footer className="hive-footer"><span>PI SWARM WEB</span><span>LOCAL WORKSPACE</span></footer>

@@ -7,6 +7,7 @@ import {sessionWeb,sessionFetch} from './session.js';
 import {Home} from './Home.jsx';
 import {AgentDialog} from './AgentDialog.jsx';
 import {Composer} from './Composer.jsx';
+import {MobileConnection} from './MobileConnection.jsx';
 import {Signals,Starfield,LEG_SECONDS,FLIGHT_LIFETIME} from './Signals.jsx';
 import './style.css';
 
@@ -53,13 +54,14 @@ function Workspace(){
   <header><div className="brand"><span className="logo"><Hexagon size={23}/></span><div><strong>Pi Swarm</strong><small>蜂群控制台</small></div></div><div className="workspace-nav"><a className="workspace-home" href="#home"><ArrowLeft size={14}/> 首页</a><nav aria-label="数据来源"><button aria-pressed={mode==='demo'} className={mode==='demo'?'selected':''} onClick={()=>changeMode('demo')}>演示</button><button aria-pressed={mode==='live'} className={mode==='live'?'selected':''} onClick={()=>changeMode('live')}>本地运行</button></nav></div></header>
   <main ref={stage}>
    <section className="intro"><div><div className="eyebrow"><Activity size={14}/> SWARM WORKSPACE</div><h1>蜂群总览</h1><p>在同一面板向 Pi 提问、追踪协作与查看 Agent 记录。</p></div>{mode==='demo'?<button className="action" onClick={startReplay}><CirclePlay size={17}/> 重播演示</button>:<select aria-label="选择蜂群运行" disabled={sessionWeb} value={runId} onChange={e=>{setRunId(e.target.value);setFocus('');}}><option value="">{sessionWeb?'当前 Pi 会话':'最近一次运行'}</option>{live?.runs?.map(r=><option key={r.id} value={r.id}>{r.id}</option>)}</select>}</section>
+   {sessionWeb&&mode==='live'&&<MobileConnection connected={!!live&&!error} origin={live?.mobileOrigin} error={error}/>}
    <section className="panel overview" ref={board}>
     <Starfield/>
     <div className="overview-content">
      <div className="overview-head"><div><div className="eyebrow"><i className="status-dot"/>{mode==='demo'?'演示运行':'本地运行'}{run?' · '+run.id:''}</div><h2>{run?.goal??(error?'连接失败':!live?'正在连接':live.configured?'尚无蜂群运行':'尚未配置项目目录')}</h2></div>{run&&<div className="badge"><Radio size={14}/>{run.outcome?'已结束 · '+run.outcome:mode==='demo'?'演示中':'本地观察'}</div>}</div>
      {run?<div className="facts"><span><Users size={15}/>{run.agents.length} 个 Agent</span><span><MessageSquare size={15}/>{run.posts.length} 条近期消息</span>{run.branch&&<span><GitBranch size={15}/>{run.branch}</span>}</div>:<p className="muted overview-note">{error||(!live?'正在读取本地状态…':live.configured?'蜂群启动后，协作记录会显示在这里。':'在 .env.local 设置 SWARM_PROJECT，然后重启 Vite。')}</p>}
      {run&&<><div className="section-title feed-title"><MessageSquare size={15}/> 协作消息</div><div className="feed" role="log">{run.posts.length?[...run.posts].reverse().map(p=><article key={p.seq} className={flights.at(-1)?.post.seq===p.seq?'highlight':''}><b>{p.from}</b><ArrowRight size={13}/><strong>{p.to.join('、')||'全队'}</strong><p>{p.text}</p><time>{time(p.ts)}</time></article>):<p className="muted">等待第一条协作消息…</p>}</div></>}
-     <Composer key={mode+':'+(run?.id??'')} mode={mode} enabled={live?.piEnabled} sessionWeb={sessionWeb} canSend={live?.canSend} run={run} onInspect={setFocus} onReplay={startReplay} onRoute={sendDemo}/>
+     <Composer key={mode+':'+(run?.id??'')} mode={mode} enabled={live?.piEnabled} sessionWeb={sessionWeb} canSend={!error&&live?.canSend} run={run} onInspect={setFocus} onReplay={startReplay} onRoute={sendDemo}/>
     </div>
    </section>
    {run&&<><div className="section-title agents-title"><LayoutGrid size={17}/> Agent 面板<span>点击卡片放大查看</span></div><div className="agents">{run.agents.map(a=><article key={a.id} className={'panel agent '+a.role}>

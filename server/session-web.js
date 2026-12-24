@@ -6,9 +6,18 @@ import {fileURLToPath} from 'node:url';
 import {snapshot} from './watch.js';
 
 const defaultDist=fileURLToPath(new URL('../dist/',import.meta.url));
-const mime={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8'};
+const staticFiles=new Set(['manifest.webmanifest','icon-192.png','icon-512.png']);
+const mime={webmanifest:'application/manifest+json',png:'image/png',html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8'};
 
-export async function startSessionWeb({cwd,getRun,post,dist=defaultDist}){
+export async function startSessionWeb({cwd,getRun,post,dist=defaultDist,mobileOrigin=process.env.PI_SWARM_WEB_ORIGIN,listenPort=process.env.PI_SWARM_WEB_PORT}){
+ // A private HTTPS reverse proxy is optional; the backend always binds to loopback.
+ let mobile;
+ if(mobileOrigin || listenPort){
+  try{mobile=new URL(mobileOrigin);}catch{}
+  if(!mobile||mobile.protocol!=='https:'||mobileOrigin!==mobile.origin||!/^\d{1,5}$/.test(listenPort??'')||Number(listenPort)<1024||Number(listenPort)>65535){
+   throw new Error('Set PI_SWARM_WEB_ORIGIN to a private HTTPS origin and PI_SWARM_WEB_PORT to a fixed port (1024–65535).');
+  }
+ }
  await access(join(dist,'index.html'));
  const token=randomBytes(32).toString('hex');
  let port;
@@ -18,7 +27,8 @@ export async function startSessionWeb({cwd,getRun,post,dist=defaultDist}){
   res.setHeader('Referrer-Policy','no-referrer');
   res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
   const json=(status,data)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(data));};
-  if(req.headers.host!=='127.0.0.1:'+port)return json(403,{error:'仅允许本机访问。'});
+  const localHost='127.0.0.1:'+port;
+  if(req.headers.host!==localHost&&(!mobile||req.headers.host!==mobile.host))return json(403,{error:'此地址未配置为工作台入口。'});
   try{
    const path=new URL(req.url,'http://127.0.0.1').pathname;
    if(path.startsWith('/api/')){
@@ -27,10 +37,11 @@ export async function startSessionWeb({cwd,getRun,post,dist=defaultDist}){
     const state=getRun();
     if(path==='/api/swarm'&&req.method==='GET'){
      const data=state?await snapshot(cwd,state.id):{run:null};
-     return json(200,{configured:true,sessionWeb:true,canSend:!!state?.canSend,run:data.run,runs:[]});
+     return json(200,{configured:true,sessionWeb:true,canSend:!!state?.canSend,run:data.run,runs:[],mobileOrigin:mobile?.origin});
     }
     if(path==='/api/swarm-message'&&req.method==='POST'){
-     if(req.headers.origin!=='http://127.0.0.1:'+port||req.headers['content-type']!=='application/json')return json(403,{error:'仅允许从工作台发送。'});
+     const origin=req.headers.host===localHost?'http://'+localHost:mobile.origin;
+     if(req.headers.origin!==origin||req.headers['content-type']!=='application/json')return json(403,{error:'仅允许从工作台发送。'});
      let size=0;const chunks=[];
      for await(const chunk of req){size+=chunk.length;if(size>65536)return json(413,{error:'消息过长。'});chunks.push(chunk);}
      let body;try{body=JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch{return json(400,{error:'无效消息。'});}
@@ -42,13 +53,15 @@ export async function startSessionWeb({cwd,getRun,post,dist=defaultDist}){
     return json(404,{error:'接口不存在。'});
    }
    if(req.method!=='GET')return json(405,{error:'不支持此方法。'});
-   const file=path==='/'?'index.html':/^\/assets\/[\w.-]+\.(js|css)$/.test(path)?path.slice(1):null;
+   const name=path.slice(1);
+   const file=path==='/'?'index.html':(staticFiles.has(name)||/^\/assets\/[\w.-]+\.(js|css)$/.test(path))?name:null;
    if(!file)return json(404,{error:'页面不存在。'});
-   const contents=await readFile(join(dist,file));
+   let contents=await readFile(join(dist,file));
+   if(file==='index.html')contents=contents.toString('utf8').replace('</head>','<meta name="pi-swarm-bridge" content="1"/></head>');
    res.writeHead(200,{'Content-Type':mime[file.split('.').at(-1)]});res.end(contents);
   }catch{if(!res.headersSent)json(500,{error:'读取蜂群或页面失败。'});else res.end();}
  });
- await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
+ await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(mobile?Number(listenPort):0,'127.0.0.1',resolve);});
  port=server.address().port;
  return {url:'http://127.0.0.1:'+port+'/#workspace?session='+token,close(){server.close();server.closeAllConnections();}};
 }

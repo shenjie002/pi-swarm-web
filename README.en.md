@@ -53,6 +53,18 @@ Run `npm run build` in this repository first. The commands below require a pi-sw
 
 Launch Pi with `PI_SWARM_UI=web pi` if you want regular `/swarm` commands to open the browser automatically. Select an `@member` to post to that member through the current swarm board, or select the coordinator to delegate. The web service listens on loopback only and closes with the Pi session.
 
+## Android, iPhone, and mobile browsers
+
+The phone is a dashboard. Pi and pi-swarm run on the computer, where starting a swarm and approving its plan remain terminal actions. The phone can follow the run, view agent activity, and message the coordinator or a selected agent.
+
+Build with `npm run build` and use a Pi plugin with the web bridge enabled. Set up a private HTTPS reverse proxy (for example, Caddy bound to a private VPN address) that preserves the public-facing Host and Origin headers and forwards to `127.0.0.1:5188`. Use a certificate trusted by your phone and do not expose this proxy to the public internet. Launch one Pi web session per configured port:
+
+~~~sh
+PI_SWARM_WEB_ORIGIN=https://swarm.example.net PI_SWARM_WEB_PORT=5188 pi
+~~~
+
+Run `/swarm web`, expand the phone connection panel on the computer and open the copied link on your phone. Keep the link private; `/swarm web off` revokes it. In Android Chrome use Add to Home screen or Install; in iPhone Safari use Share → Add to Home Screen. If the home screen app opens without a session, paste the same link into its computer connection form. The app requires an online computer and is not a native or offline app.
+
 ## Standalone read-only monitoring
 
 Copy `.env.example` to `.env.local` and set `SWARM_PROJECT` to the project directory where you run `/swarm`. Restart Vite, select Local Runs, and choose a current or historical run. This mode reads saved files from `.pi/swarms/<run>/` and cannot post to an existing swarm. The composer can copy forwarding instructions for the Pi terminal.

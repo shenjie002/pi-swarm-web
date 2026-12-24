@@ -27,3 +27,34 @@ body:has(.agent-dialog[open]){overflow:hidden;scrollbar-gutter:stable}
 .particles path.signal-trail{stroke:currentColor;stroke-linecap:round}.particles circle.comet{fill:#fff4dc;filter:drop-shadow(0 0 5px currentColor) drop-shadow(0 0 8px currentColor)}.particles circle.spark{fill:currentColor;filter:drop-shadow(0 0 4px currentColor)}.particles circle.signal-ring{fill:none;stroke:currentColor;stroke-width:1.5;filter:drop-shadow(0 0 5px currentColor)}
 @media(max-width:520px){.overview-head{margin-bottom:14px}.intro p{font-size:13px}.agent p{min-height:auto}}
 @media(prefers-reduced-motion:reduce){.starfield i{animation:none}}
+
+.mobile-connection{margin-bottom:16px;padding:0 14px 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+.mobile-connection:not([open]){padding-bottom:0}
+.mobile-connection summary{min-height:44px;cursor:pointer;line-height:44px}
+.mobile-connection summary svg{vertical-align:middle;margin-right:4px}
+.mobile-connection p{font-size:13px;line-height:1.5;color:var(--muted);margin:0 0 8px}
+.mobile-connection [role=status]{margin:8px 0 0}
+.connection-row{display:flex;gap:8px}
+.connection-row input{min-width:0;flex:1;background:#17121e;color:inherit;border:1px solid var(--border);border-radius:9px;padding:8px;font:inherit;font-size:16px}
+.touch-hint{display:none}
+@media(max-width:520px){
+ body{min-width:0}
+ .app>header{padding:calc(8px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));flex-wrap:wrap;gap:8px}
+ .app>main{padding-inline:12px}
+ .app>footer{padding-bottom:max(16px,env(safe-area-inset-bottom))}
+ .intro{flex-wrap:wrap}
+ .feed p{flex-basis:100%;white-space:pre-wrap}
+ .feed article{font-size:13px}
+ .composer{grid-template-columns:minmax(0,1fr) auto;padding:8px;gap:8px}
+ .composer .prompt-icon{display:none}
+ .composer textarea{font-size:16px}
+ .composer-hint{grid-column:1/-1}
+ .agent-dialog-header{flex-wrap:wrap}
+ .agent-dialog-actions{margin-left:auto}
+}
+@media(pointer:coarse){
+ .app nav button,.workspace-home,.app select,.app .action,.recipient-picker button,.agent-dialog-close{min-height:44px}
+ .send{width:44px;height:44px}
+ .composer-hint span:not(.touch-hint),.hive-figure .pointer-note{display:none}
+ .touch-hint{display:inline}
+}

@@ -1,0 +1,23 @@
+{
+  "id": "/",
+  "name": "Pi Swarm 蜂群控制台",
+  "short_name": "Pi Swarm",
+  "lang": "zh-CN",
+  "start_url": "/#workspace",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#100d15",
+  "theme_color": "#191320",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
