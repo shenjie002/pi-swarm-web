@@ -1,0 +1,54 @@
+import {createServer} from 'node:http';
+import {randomBytes,timingSafeEqual} from 'node:crypto';
+import {readFile,access} from 'node:fs/promises';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {snapshot} from './watch.js';
+
+const defaultDist=fileURLToPath(new URL('../dist/',import.meta.url));
+const mime={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8'};
+
+export async function startSessionWeb({cwd,getRun,post,dist=defaultDist}){
+ await access(join(dist,'index.html'));
+ const token=randomBytes(32).toString('hex');
+ let port;
+ const server=createServer(async(req,res)=>{
+  res.setHeader('Cache-Control','no-store');
+  res.setHeader('X-Content-Type-Options','nosniff');
+  res.setHeader('Referrer-Policy','no-referrer');
+  res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+  const json=(status,data)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(data));};
+  if(req.headers.host!=='127.0.0.1:'+port)return json(403,{error:'仅允许本机访问。'});
+  try{
+   const path=new URL(req.url,'http://127.0.0.1').pathname;
+   if(path.startsWith('/api/')){
+    const supplied=req.headers.authorization;
+    if(typeof supplied!=='string'||!/^Bearer [a-f0-9]{64}$/.test(supplied)||!timingSafeEqual(Buffer.from(supplied.slice(7)),Buffer.from(token)))return json(403,{error:'请从当前 Pi 会话重新打开工作台。'});
+    const state=getRun();
+    if(path==='/api/swarm'&&req.method==='GET'){
+     const data=state?await snapshot(cwd,state.id):{run:null};
+     return json(200,{configured:true,sessionWeb:true,canSend:!!state?.canSend,run:data.run,runs:[]});
+    }
+    if(path==='/api/swarm-message'&&req.method==='POST'){
+     if(req.headers.origin!=='http://127.0.0.1:'+port||req.headers['content-type']!=='application/json')return json(403,{error:'仅允许从工作台发送。'});
+     let size=0;const chunks=[];
+     for await(const chunk of req){size+=chunk.length;if(size>65536)return json(413,{error:'消息过长。'});chunks.push(chunk);}
+     let body;try{body=JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch{return json(400,{error:'无效消息。'});}
+     if(typeof body?.run!=='string'||typeof body.prompt!=='string'||!body.prompt.trim()||body.prompt.length>8000||!(body.recipient===null||typeof body.recipient==='string'))return json(400,{error:'请检查收件人和消息内容。'});
+     const current=getRun();
+     if(!current?.canSend||current.id!==body.run)return json(409,{error:'这次蜂群运行已结束或已切换。'});
+     try{return json(200,{seq:post(body.recipient,body.prompt.trim())});}catch(e){return json(409,{error:e.message});}
+    }
+    return json(404,{error:'接口不存在。'});
+   }
+   if(req.method!=='GET')return json(405,{error:'不支持此方法。'});
+   const file=path==='/'?'index.html':/^\/assets\/[\w.-]+\.(js|css)$/.test(path)?path.slice(1):null;
+   if(!file)return json(404,{error:'页面不存在。'});
+   const contents=await readFile(join(dist,file));
+   res.writeHead(200,{'Content-Type':mime[file.split('.').at(-1)]});res.end(contents);
+  }catch{if(!res.headersSent)json(500,{error:'读取蜂群或页面失败。'});else res.end();}
+ });
+ await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
+ port=server.address().port;
+ return {url:'http://127.0.0.1:'+port+'/#workspace?session='+token,close(){server.close();server.closeAllConnections();}};
+}
