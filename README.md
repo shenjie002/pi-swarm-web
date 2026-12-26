@@ -2,35 +2,21 @@
 
 简体中文 · [English](README.en.md) · [MIT 许可证](LICENSE)
 
-Pi Swarm Web 是一个本地蜂群工作台。进入互动蜂巢首页后，可以观察 Agent 的分工、消息交接和验证过程，或连接当前 Pi 会话里的 pi-swarm 蜂群。
+**Pi Swarm Web 是 pi-swarm 的浏览器工作台。** 如果你用 Pi 里的 pi-swarm 让多个 AI 助手协作，不必一直翻终端：打开网页就能看谁在做什么、查近期记录，还能给协调者或指定助手发消息。Pi 和助手仍在你的电脑上运行，计划仍在 Pi 终端审批。这不是远程桌面。
 
-**可选的手机远程访问：** 电脑和手机接入 [Tailscale](https://tailscale.com/download) 后，可以通过 [Tailscale Serve](#用-tailscale-serve-远程访问可选) 在手机浏览器里查看蜂群、向 Agent 发消息。不用自建云服务器、VPN 服务端或中继服务；本机使用不需要 Tailscale。
+[![Pi Swarm Web 工作台：助手卡片和协作消息](docs/media/workspace-preview.jpg)](docs/media/workspace.png)
 
-## 界面预览
+[蜂巢首页](docs/media/home.png) · [助手详情](docs/media/agent-detail.png) · [交互动图（GIF）](docs/media/interaction.gif)
 
-### 蜂巢首页
+| 你想做什么 | 需要准备什么 |
+| --- | --- |
+| 先试试界面和操作 | Node.js 24 和 npm；不用装 Pi 或 Tailscale |
+| 在电脑上查看真实蜂群、发消息 | 已安装 Pi，并启用了兼容的本地 pi-swarm 插件 |
+| 从手机访问同一个工作台 | 先接入电脑上的 Pi，再在电脑和手机上装 Tailscale，或使用已有的私有 HTTPS 反代 |
 
-鼠标滑过巢格时，附近巢格会亮起。点击蜂巢或「进入工作台」即可打开控制台。
+## 1. 不装 Pi，先试演示
 
-![深琥珀色蜂巢首页，光标附近的巢格发亮](docs/media/home.png)
-
-### 工作台与 Agent 详情
-
-工作台汇总协作消息、Pi 输入台和 Agent 卡片。点击卡片会放大到页面中央；点蒙层或按 Esc 可关闭。
-
-![蜂群工作台、收件人选择与 Agent 卡片](docs/media/workspace.png)
-
-![居中的 worker-1 运行记录弹窗](docs/media/agent-detail.png)
-
-### 交互演示
-
-下图录自内置模拟演示：不同颜色的粒子沿协作路径飞行，随后打开和关闭 Agent 详情。粒子表示消息流向，不代表已读。
-
-![多色粒子与 Agent 弹窗的循环演示](docs/media/interaction.gif)
-
-## 快速开始
-
-需要 Node.js 24 和 npm。
+克隆本项目，在仓库目录用 Node.js 24 和 npm 运行：
 
 ~~~sh
 nvm use
@@ -40,11 +26,21 @@ npm run dev
 
 打开 Vite 打印的地址（默认 http://127.0.0.1:5173）。进入工作台后默认使用模拟数据，可以重播演示、选择收件人发送模拟消息、查看 Agent 记录。系统启用「减少动态效果」时不显示粒子。
 
-## 连接当前 Pi 会话（可选）
+## 2. 接入电脑上的 Pi
+
+### 让你的 Agent 安装
+
+把下面这句话发给能在你电脑上运行终端命令的 Agent：
+
+> 请阅读 https://github.com/shenjie002/pi-swarm-web/blob/main/SKILL.md 并按说明在这台电脑上安装 Pi Swarm Web。先检查 Node.js 24 和已启用的本地 pi-swarm 插件；修改插件前向我确认，完成后告诉我如何打开工作台。
+
+安装流程见 [SKILL.md](SKILL.md)。此流程接入你已有的 Pi 和 pi-swarm，不会替你安装 Pi 或启动蜂群。仅在电脑本机使用时不需要 Tailscale。
+
+### 自己安装
 
 在仓库目录执行 `npm run connect:pi` 即可接入（先 `nvm use`）。它会备份兼容的本地插件源码并构建网页。给 Agent 的执行说明见 [AGENTS.md](AGENTS.md)。
 
-在本仓库运行 `npm run build`。以下命令需要支持网页桥接的 pi-swarm 版本；只克隆本仓库不会为原版插件注册这些命令。仓库不在 `~/cursorIDE/pi-swarm-web` 时，启动 Pi 前将 `PI_SWARM_WEB_DIR` 指向仓库目录。
+安装后重启 Pi，再使用下面的命令。
 
 | Pi 命令 | 行为 |
 | --- | --- |
@@ -55,11 +51,11 @@ npm run dev
 
 也可用 `PI_SWARM_UI=web pi` 启动 Pi，让普通 `/swarm` 自动打开网页。蜂群启动后，选 `@成员` 可将消息发到当前蜂群协作板，选「总面板」则交给协调者分派。网页服务只监听本机，随 Pi 会话关闭。
 
-## 安卓、iPhone 和移动浏览器
+## 3. 用手机远程访问（可选）
 
 手机是工作台，**Pi 和 pi-swarm 仍在电脑上运行**。手机可以查看当前蜂群、打开 Agent 记录、向协调者或指定成员发消息。启动蜂群及确认计划仍在电脑上的 Pi 终端进行；电脑休眠、断网或退出 Pi 后，手机无法继续操作。
 
-先在电脑上运行 `npm run build`，并确认 Pi 插件已启用网页桥接（见上面的「连接当前 Pi 会话」）。然后任选一种私有 HTTPS 入口。
+先按上面的步骤接入本机 Pi，再选择一种私有 HTTPS 入口。用 Tailscale 不用自建云服务器或中继服务。
 
 ### 用 Tailscale Serve 远程访问（可选）
 

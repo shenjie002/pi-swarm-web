@@ -2,35 +2,21 @@
 
 [简体中文](README.md) · English · [MIT License](LICENSE)
 
-Pi Swarm Web is a local dashboard for following a swarm as agents divide work, hand off tasks, and verify results. Try the built-in demo from the interactive hive landing page, or connect to a swarm in your current Pi session.
+**Pi Swarm Web is a browser dashboard for pi-swarm.** When several AI agents work together in Pi, the dashboard shows who is doing what, lets you read recent activity, and sends follow-up messages to the coordinator or a specific agent. Pi still runs on your computer, and plan approval stays in the terminal. This is not a remote desktop.
 
-**Optional remote access from your phone:** Use [Tailscale](https://tailscale.com/download) on both devices and [Tailscale Serve](#remote-access-with-tailscale-serve-optional) to follow the swarm and message agents from a mobile browser. No cloud server, self-hosted VPN, or relay to run. Local use does not require Tailscale.
+[![Workspace with agent cards and collaboration messages](docs/media/workspace-preview.jpg)](docs/media/workspace.png)
 
-## Preview
+[Hive home screen](docs/media/home.png) · [Agent activity](docs/media/agent-detail.png) · [Animated demo (GIF)](docs/media/interaction.gif)
 
-### Hive landing page
+| What you want to do | What you need |
+| --- | --- |
+| Try it with sample data | Node.js 24 and npm; no Pi or Tailscale |
+| Use it with real agents | Pi and a compatible, enabled local pi-swarm plugin |
+| Open the same workspace on your phone | A working local setup plus Tailscale on both devices or an existing private HTTPS proxy |
 
-Hover over the hive to light up nearby cells. Click the hive or the entry button to open the workspace.
+## 1. Try the demo without Pi
 
-![Amber hive landing page with illuminated cells near the pointer](docs/media/home.png)
-
-### Workspace and agent details
-
-The workspace brings together the collaboration feed, Pi composer, and agent cards. Click a card to enlarge it in the center; click the backdrop or press Esc to dismiss it.
-
-![Swarm workspace with the collaboration feed, recipient picker, and agent cards](docs/media/workspace.png)
-
-![Centered worker-1 activity dialog](docs/media/agent-detail.png)
-
-### Interaction demo
-
-Captured from the built-in simulation: multicolor particles show messages in flight, then an agent dialog opens and closes. Particles indicate message routes, not read receipts.
-
-![Looping recording of particle trails and the agent dialog](docs/media/interaction.gif)
-
-## Quick start
-
-Requires Node.js 24 and npm.
+Clone this repository and run these commands from it with Node.js 24 and npm.
 
 ~~~sh
 nvm use
@@ -40,11 +26,21 @@ npm run dev
 
 Open the URL printed by Vite (usually http://127.0.0.1:5173). The workspace starts in demo mode. You can replay the run, send simulated messages to a selected recipient, and inspect agent activity. Particles are disabled when reduced motion is enabled.
 
-## Connect to your current Pi session (optional)
+## 2. Connect to your local Pi session
+
+### Ask your agent to install it
+
+Send this to an agent that can run terminal commands on your computer:
+
+> Read https://github.com/shenjie002/pi-swarm-web/blob/main/SKILL.md and follow it to install Pi Swarm Web on this computer. Check for Node.js 24 and an enabled local pi-swarm plugin first. Ask before modifying the plugin, then tell me how to open the workspace.
+
+See [SKILL.md](SKILL.md) for the installation workflow. It connects to your existing Pi and pi-swarm installation; it does not install Pi or start a swarm. Local use does not require Tailscale.
+
+### Install it yourself
 
 Run `npm run connect:pi` from the repository after `nvm use` to build the web UI and connect a compatible local plugin with a source backup. See [AGENTS.md](AGENTS.md) for agent instructions.
 
-Run `npm run build` in this repository first. The commands below require a pi-swarm build with web bridge support; cloning this repository alone does not add them to stock pi-swarm. If you cloned to a different location than `~/cursorIDE/pi-swarm-web`, set `PI_SWARM_WEB_DIR` to the repository path before starting Pi.
+After installing, restart Pi and use the commands below.
 
 | Pi command | Behavior |
 | --- | --- |
@@ -55,11 +51,11 @@ Run `npm run build` in this repository first. The commands below require a pi-sw
 
 Launch Pi with `PI_SWARM_UI=web pi` if you want regular `/swarm` commands to open the browser automatically. Select an `@member` to post to that member through the current swarm board, or select the coordinator to delegate. The web service listens on loopback only and closes with the Pi session.
 
-## Android, iPhone, and mobile browsers
+## 3. Access from your phone (optional)
 
 The phone is a dashboard. Pi and pi-swarm run on the computer, where starting a swarm and approving its plan remain terminal actions. The phone can follow the run, view agent activity, and message the coordinator or a selected agent.
 
-Build with `npm run build` on the computer and make sure your Pi plugin has the web bridge enabled (see above). Then choose one of these private HTTPS options.
+Connect your local Pi session first, then choose a private HTTPS option below. With Tailscale, you do not need to run your own cloud server or relay.
 
 ### Remote access with Tailscale Serve (optional)
 
