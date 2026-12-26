@@ -3,7 +3,7 @@ const webCommand = "\t\t\t\t\tcase \"web\": {\n\t\t\t\t\t\tif (rest === \"off\")
 const indent = '\t'.repeat(5);
 const auto = 'if (process.env.PI_SWARM_UI === "web") ';
 
-export function integrate(source){
+export function integrate(source,{approval=true}={}){
  const replace=(from,to)=>{
   if(source.split(from).length!==2)throw new Error('Unsupported pi-swarm source (missing or ambiguous anchor): '+from.trim().split('\n')[0]);
   source=source.replace(from,()=>to);
@@ -28,5 +28,24 @@ export function integrate(source){
  const legacy='const root = resolve(process.env.PI_SWARM_WEB_DIR || resolve(process.env.HOME || "", "cursorIDE/pi-swarm-web"));';
  const configured='const root = resolve(process.env.PI_SWARM_WEB_DIR || readFileSync(new URL("./pi-swarm-web.path", import.meta.url), "utf8").trim());';
  if(!source.includes(configured))replace(legacy,configured);
+ if(approval&&!source.includes('let webReview:')){
+  replace('let webGeneration = 0;',`let webGeneration = 0;
+		let webReview: { plan: SwarmPlan; status: string; revision: string; runId?: string } | undefined;`);
+  replace('startSessionWeb({ cwd: ctx.cwd, getRun, post:',`startSessionWeb({ cwd: ctx.cwd, getRun, getReview: () => {
+						if (!webReview) return null;
+						const { plan, status, revision, runId } = webReview;
+						return { id: plan.id, goal: plan.goal, status, revision, runId, model: plan.model.pin ? plan.model.model + ":" + plan.model.pin : plan.model.model, members: plan.members.map(({ id, role, brief, workspace }) => ({ id, role, brief, workspace: workspace.kind })) };
+					}, post:`);
+  replace('show(plan, cardId);','webReview = { plan, status: "pending", revision: cardId };\n\t\t\t\tshow(plan, cardId);');
+  replace('if (choice === choices[0]) return { plan, cardId };','if (choice === choices[0]) { webReview = { plan, status: "approved", revision: cardId }; return { plan, cardId }; }');
+  replace('ctx.ui.notify(`Swarm ${plan.id} cancelled`, "info");','webReview = { plan, status: "cancelled", revision: cardId };\n\t\t\t\tctx.ui.notify(`Swarm ${plan.id} cancelled`, "info");');
+  replace('await swarm.start();',`try {
+				await swarm.start();
+			} catch (error) {
+				if (webReview?.revision === cardId) webReview = { plan, status: "failed", revision: cardId };
+				throw error;
+			}
+			if (webReview?.revision === cardId) webReview = { plan, status: "started", revision: cardId, runId: swarm.runId };`);
+ }
  return source;
 }

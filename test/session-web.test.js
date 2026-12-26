@@ -101,3 +101,19 @@ test('Serve failure leaves the local workspace available and closing aborts Serv
  web.close();
  assert.equal(signal.aborted,true);
 });
+
+
+test('plan review is visible before any run and has no web approval endpoint',async t=>{
+ const review={id:'plan1',revision:'plan1-r1',goal:'Test approval',status:'pending',members:[]};
+ const {send,token}=await fixture(t,{getRun:()=>null,getReview:()=>review,mobileOrigin:'',listenPort:'',tailscale:false});
+ assert.equal((await send('/api/swarm')).status,403);
+ const headers={Authorization:'Bearer '+token};
+ const read=async()=>JSON.parse((await send('/api/swarm',{headers})).data);
+ const result=await read();
+ assert.deepEqual(result.review,review);
+ assert.equal(result.run,null);
+ assert.equal(result.canSend,false);
+ assert.equal((await send('/api/swarm-approve',{headers,body:{id:review.id}})).status,404);
+ review.status='cancelled';
+ assert.equal((await read()).review.status,'cancelled');
+});

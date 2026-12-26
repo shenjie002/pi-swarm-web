@@ -7,6 +7,7 @@ import {sessionWeb,sessionFetch} from './session.js';
 import {Home} from './Home.jsx';
 import {AgentDialog} from './AgentDialog.jsx';
 import {Composer} from './Composer.jsx';
+import {PlanReview} from './PlanReview.jsx';
 import {MobileConnection} from './MobileConnection.jsx';
 import {Signals,Starfield,LEG_SECONDS,FLIGHT_LIFETIME} from './Signals.jsx';
 import './style.css';
@@ -55,6 +56,7 @@ function Workspace(){
   <main ref={stage}>
    <section className="intro"><div><div className="eyebrow"><Activity size={14}/> SWARM WORKSPACE</div><h1>蜂群总览</h1><p>在同一面板向 Pi 提问、追踪协作与查看 Agent 记录。</p></div>{mode==='demo'?<button className="action" onClick={startReplay}><CirclePlay size={17}/> 重播演示</button>:<select aria-label="选择蜂群运行" disabled={sessionWeb} value={runId} onChange={e=>{setRunId(e.target.value);setFocus('');}}><option value="">{sessionWeb?'当前 Pi 会话':'最近一次运行'}</option>{live?.runs?.map(r=><option key={r.id} value={r.id}>{r.id}</option>)}</select>}</section>
    {sessionWeb&&mode==='live'&&<MobileConnection connected={!!live&&!error} origin={live?.mobileOrigin} error={error} mobileStatus={live?.mobileStatus} mobileError={live?.mobileError}/>}
+   {sessionWeb&&mode==='live'&&!error&&live?.review&&<PlanReview review={live.review}/>}
    <section className="panel overview" ref={board}>
     <Starfield/>
     <div className="overview-content">

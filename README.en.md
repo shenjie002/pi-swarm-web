@@ -42,6 +42,8 @@ Run `npm run connect:pi` from the repository after `nvm use` to build the web UI
 
 After installing, restart Pi and use the commands below.
 
+The dashboard shows the pending plan, member assignments, and launch status. Approve, edit, or cancel in the Pi terminal. If you previously installed the web integration, rerun the installer and restart Pi.
+
 | Pi command | Behavior |
 | --- | --- |
 | `/swarm <goal>` | Uses the original terminal workflow by default |

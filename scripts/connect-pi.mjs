@@ -30,7 +30,7 @@ try{
  if(action==='remove'){
   if(!existsSync(backup))throw Error('No installer backup found; no changes made.');
   const saved=readFileSync(backup,'utf8');
-  if(integrate(saved)!==source)throw Error('Plugin changed since installation. Restore manually from '+backup);
+  if(integrate(saved)!==source&&integrate(saved,{approval:false})!==source)throw Error('Plugin changed since installation. Restore manually from '+backup);
   atomic(entry,saved,statSync(entry).mode);
   console.log('Restored original plugin source. Restart Pi.');
  }else{
@@ -45,7 +45,10 @@ try{
    }
    if(readFileSync(entry,'utf8')!==source)throw Error('Plugin changed during build; no changes applied.');
    if(next!==source&&!existsSync(backup))copyFileSync(entry,backup,1);
-   if(existsSync(backup)&&integrate(readFileSync(backup,'utf8'))!==next)throw Error('Backup does not match this plugin revision; inspect '+backup);
+   if(existsSync(backup)){
+   const saved=readFileSync(backup,'utf8');
+   if(integrate(saved)!==next||(saved!==source&&next!==source&&integrate(saved,{approval:false})!==source))throw Error('Backup does not match this plugin revision; inspect '+backup);
+   }
    atomic(config,root+'\n');
    if(next!==source)atomic(entry,next,statSync(entry).mode);
    console.log('Connected: '+entry+'\nRestart Pi, then run /swarm web. Plain /swarm is unchanged.');

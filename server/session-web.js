@@ -10,7 +10,7 @@ const defaultDist=fileURLToPath(new URL('../dist/',import.meta.url));
 const staticFiles=new Set(['manifest.webmanifest','icon-192.png','icon-512.png']);
 const mime={webmanifest:'application/manifest+json',png:'image/png',html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8'};
 
-export async function startSessionWeb({cwd,getRun,post,dist=defaultDist,mobileOrigin=process.env.PI_SWARM_WEB_ORIGIN,listenPort=process.env.PI_SWARM_WEB_PORT,tailscale=process.env.PI_SWARM_WEB_TAILSCALE==='1',serve=startTailscaleServe}){
+export async function startSessionWeb({cwd,getRun,getReview=()=>null,post,dist=defaultDist,mobileOrigin=process.env.PI_SWARM_WEB_ORIGIN,listenPort=process.env.PI_SWARM_WEB_PORT,tailscale=process.env.PI_SWARM_WEB_TAILSCALE==='1',serve=startTailscaleServe}){
  // A private HTTPS reverse proxy is optional; the backend always binds to loopback.
  const remote=new AbortController();
  let mobile,mobileStatus,mobileError;
@@ -40,7 +40,7 @@ export async function startSessionWeb({cwd,getRun,post,dist=defaultDist,mobileOr
     const state=getRun();
     if(path==='/api/swarm'&&req.method==='GET'){
      const data=state?await snapshot(cwd,state.id):{run:null};
-     return json(200,{configured:true,sessionWeb:true,canSend:!!state?.canSend,run:data.run,runs:[],mobileOrigin:mobile?.origin,mobileStatus,mobileError});
+     return json(200,{configured:true,sessionWeb:true,canSend:!!state?.canSend,run:data.run,review:getReview(),runs:[],mobileOrigin:mobile?.origin,mobileStatus,mobileError});
     }
     if(path==='/api/swarm-message'&&req.method==='POST'){
      const origin=req.headers.host===localHost?'http://'+localHost:mobile.origin;
