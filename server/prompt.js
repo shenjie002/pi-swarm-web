@@ -8,7 +8,8 @@ export function promptPlugin(project, enabled, model) {
  const cwd=resolve((project||'.').replace(/^~(?=\/)/,homedir()));
  let active=false;
  function fail(res,status,error){res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify({error}));}
- const install=server=>server.middlewares.use('/api/pi-prompt',async(req,res)=>{
+ const install=server=>{
+ server.middlewares.use('/api/pi-prompt',async(req,res)=>{
   const host=req.headers.host||'';
   if(req.method!=='POST'||!/^127\.0\.0\.1(?::\d+)?$/.test(host)||req.headers.origin!=='http://'+host||req.headers['sec-fetch-site']!=='same-origin'||req.headers['content-type']!=='application/json')return fail(res,403,'仅允许从本机工作台发送。');
   if(!project||!enabled)return fail(res,403,'当前未启用 Pi 输入。');
@@ -52,6 +53,7 @@ export function promptPlugin(project, enabled, model) {
    if(event.type==='agent_settled')finish(lastError);
   });
   child.stdin.write(JSON.stringify({id:'web-prompt',type:'prompt',message})+'\n');
- });
+ })
+ };;
  return {name:'swarm-local-pi',configureServer:install,configurePreviewServer:install};
 }

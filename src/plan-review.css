@@ -1,22 +1,18 @@
-.plan-review{--review-accent:#f6bb75;margin:0 0 18px;padding:clamp(16px,3vw,26px);border-color:#f6bb7555;overflow:hidden}
-.plan-review[data-status=approved],.plan-review[data-status=started]{--review-accent:#84e6bb}
-.plan-review[data-status=failed],.plan-review[data-status=cancelled]{--review-accent:#f6a5a4}
+.plan-review{--review-accent:#f6bb75;margin:0 0 18px;padding:clamp(16px,3vw,26px);border-color:#f6bb7555;overflow:hidden;animation:review-in .22s ease-out both}
 .plan-review-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
 .plan-review-head h2{margin:8px 0 0;overflow-wrap:anywhere}
-.plan-review-badge{display:flex;align-items:center;gap:7px;color:var(--review-accent);border:1px solid currentColor;border-radius:999px;padding:6px 11px;animation:plan-status-in .3s ease-out both}
-.plan-review-steps{position:relative;isolation:isolate;list-style:none;display:grid;grid-template-columns:repeat(3,1fr);padding:0;margin:20px 0 12px;text-align:center;gap:4px}
-.plan-review-steps::before,.plan-review-steps::after{content:"";position:absolute;z-index:-1;left:16.7%;right:16.7%;top:14px;height:2px;background:#ffffff28}
-.plan-review-steps::after{right:auto;width:calc(33.3% * var(--plan-step));background:var(--review-accent);transition:width .55s ease,background .25s ease}
-.plan-review-steps li{display:grid;justify-items:center;gap:7px;font-size:.82rem}
-.plan-review-steps li span{display:grid;place-items:center;width:29px;height:29px;border:1px solid #ffffff45;border-radius:50%;background:#1b1720}
-.plan-review-steps li[data-step=done] span,.plan-review-steps li[data-step=current] span{color:var(--review-accent);border-color:currentColor}
-.plan-review[data-status=pending] li[data-step=current] span{animation:plan-wait 2s ease-out 3}
-.plan-review-note{font-size:.9rem;color:var(--review-accent);margin:12px 0}
+.plan-review-badge{display:flex;align-items:center;gap:7px;color:var(--review-accent);border:1px solid currentColor;border-radius:999px;padding:6px 11px}
+.plan-review-goal,.plan-review-note,.review-feedback{overflow-wrap:anywhere}
+.plan-review-note,.review-feedback{color:#f6bb75;margin:12px 0}
 .plan-review-details summary{cursor:pointer;overflow-wrap:anywhere}
 .plan-review-details ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px;list-style:none;padding:0;margin:10px 0 0}
-.plan-review-details li{border:1px solid #ffffff24;border-radius:10px;padding:10px;overflow-wrap:anywhere}
+.plan-review-details li{border:1px solid #ffffff24;border-radius:8px;padding:10px;overflow-wrap:anywhere}
 .plan-review-details small{display:block;margin-top:3px;opacity:.8}
 .plan-review-details p{white-space:pre-wrap;margin:7px 0 0;font-size:.87rem}
-@keyframes plan-wait{0%{box-shadow:0 0 0 0 #f6bb7570}85%,100%{box-shadow:0 0 0 8px #f6bb7500}}
-@keyframes plan-status-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){.plan-review-badge,.plan-review[data-status=pending] li[data-step=current] span{animation:none}.plan-review-steps::after{transition:none}}
+.review-choices,.review-reason{display:grid;gap:5px;list-style:none;margin:16px 0 0;padding:10px;border:1px solid #ffffff24;border-radius:8px;background:#100e16;font-family:ui-monospace,monospace}
+.review-choices button{font:inherit;width:100%;display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;text-align:left;color:inherit;background:transparent;border:1px solid transparent;border-radius:5px;padding:9px 10px;cursor:pointer}
+.review-choices button span,.review-choices button svg{color:var(--review-accent)}
+.review-choices button:hover,.review-choices button:focus-visible{background:#f6bb7520;border-color:var(--review-accent)}
+.review-reason textarea{width:100%;padding:8px;color:inherit;background:#181420;border:1px solid #ffffff45;border-radius:5px;font:inherit;resize:vertical;box-sizing:border-box}
+@keyframes review-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.plan-review{animation:none}}

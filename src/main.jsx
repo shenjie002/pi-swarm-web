@@ -18,11 +18,17 @@ const colors={coordinator:'#c39bff',worker:'#65dbff',verifier:'#72f8b9'};
 const label=a=>roles[a.role]??a.role;
 const time=ts=>new Date(ts).toLocaleTimeString('zh-CN',{hour12:false});
 
+const demoReview={id:demo.id,goal:demo.goal,members:demo.agents.map(member=>({...member,workspace:member.role==='coordinator'?'session':member.role==='verifier'?'readonly':'worktree'}))};
+
 function Workspace(){
  const [mode,setMode]=useState(sessionWeb?'live':'demo'),[sample,setSample]=useState(demo),[live,setLive]=useState(null),[runId,setRunId]=useState(''),[error,setError]=useState(''),[focus,setFocus]=useState(''),[replay,setReplay]=useState(0),[flights,setFlights]=useState([]),[paths,setPaths]=useState([]);
+ const [demoStatus,setDemoStatus]=useState('pending');
+ const [demoAlwaysAllow,setDemoAlwaysAllow]=useState(false);
+ const [demoNotice,setDemoNotice]=useState('');
  const stage=useRef(null),board=useRef(null),cards=useRef(new Map()),latest=useRef(null),flightId=useRef(0);
- const run=mode==='demo'?sample:live?.run;
- useEffect(()=>{if(mode!=='demo')return;setSample(demo);let i=0;const timer=setInterval(()=>{const next=sequence[i];if(!next){clearInterval(timer);return;}const [from,to,text,kind,type,body]=next;const step=++i;setSample(prev=>{const seq=(prev.posts.at(-1)?.seq??0)+1;return {...prev,posts:[...prev.posts,{seq,from,to,text,kind,ts:Date.now()}],agents:prev.agents.map(a=>a.id===from?{...a,events:[...a.events,{id:String(seq),title:type==='output'?'测试输出':type==='tool'?'工具调用':'Agent',type,body}]}:a),outcome:step===sequence.length?'success':''};});},1050);return()=>clearInterval(timer);},[mode,replay]);
+ const run=mode==='demo'?(demoStatus==='started'?sample:null):live?.run;
+ useEffect(()=>{if(mode!=='demo'||demoStatus!=='approved')return;const timer=setTimeout(()=>setDemoStatus('started'),850);return()=>clearTimeout(timer);},[mode,demoStatus,replay]);
+ useEffect(()=>{if(mode!=='demo'||demoStatus!=='started')return;let i=0;const timer=setInterval(()=>{const next=sequence[i];if(!next){clearInterval(timer);return;}const [from,to,text,kind,type,body]=next;const step=++i;setSample(prev=>{const seq=(prev.posts.at(-1)?.seq??0)+1;return {...prev,posts:[...prev.posts,{seq,from,to,text,kind,ts:Date.now()}],agents:prev.agents.map(a=>a.id===from?{...a,events:[...a.events,{id:String(seq),title:type==='output'?'测试输出':type==='tool'?'工具调用':'Agent',type,body}]}:a),outcome:step===sequence.length?'success':''};});},1050);return()=>clearInterval(timer);},[mode,replay,demoStatus]);
  useEffect(()=>{if(mode!=='live')return;let active=true,timer;const ctrl=new AbortController();async function refresh(){try{const res=await sessionFetch('/api/swarm'+(runId?'?run='+encodeURIComponent(runId):''),{signal:ctrl.signal});const data=await res.json();if(!res.ok)throw new Error(data.error);if(active){setLive(data);setError('');}}catch(e){if(active)setError(e.message||'无法连接本地读取服务');}finally{if(active)timer=setTimeout(refresh,1000);}}refresh();return()=>{active=false;ctrl.abort();clearTimeout(timer);};},[mode,runId]);
  const active=run?.agents.find(a=>a.id===focus);
  useEffect(()=>{const key=mode+':'+(run?.id??'')+':'+replay;const seq=run?.posts.at(-1)?.seq??0;
@@ -44,8 +50,13 @@ function Workspace(){
   }
   measure();const observer=new ResizeObserver(measure);observer.observe(stage.current);window.addEventListener('resize',measure);return()=>{observer.disconnect();window.removeEventListener('resize',measure);};
  },[flights]);
- const changeMode=value=>{if(value===mode)return;setMode(value);setFocus('');setRunId('');setLive(null);setError('');};
- const startReplay=()=>setReplay(n=>n+1);
+ const startReplay=()=>{setDemoStatus(demoAlwaysAllow?'approved':'pending');setSample(demo);setFocus('');setReplay(n=>n+1);};
+ const decideDemo=(choice,reason)=>{
+  if(choice==='always')setDemoAlwaysAllow(true);
+  setDemoStatus(choice==='yes'||choice==='always'?'approved':'cancelled');
+  setDemoNotice(choice==='reason'?`已拒绝：${reason}`:'已拒绝，模拟蜂群未启动。');
+ };
+ const changeMode=value=>{if(value===mode)return;startReplay();setMode(value);setRunId('');setLive(null);setError('');};
  const sendDemo=(recipient,prompt)=>setSample(prev=>{
   const now=Date.now(),last=prev.posts.at(-1)?.seq??0;
   const messages=routeDemo(prev,recipient,prompt).map(([from,to,text,kind],i)=>({from,to,text,kind,ts:now,seq:last+i+1}));
@@ -56,7 +67,11 @@ function Workspace(){
   <main ref={stage}>
    <section className="intro"><div><div className="eyebrow"><Activity size={14}/> SWARM WORKSPACE</div><h1>蜂群总览</h1><p>在同一面板向 Pi 提问、追踪协作与查看 Agent 记录。</p></div>{mode==='demo'?<button className="action" onClick={startReplay}><CirclePlay size={17}/> 重播演示</button>:<select aria-label="选择蜂群运行" disabled={sessionWeb} value={runId} onChange={e=>{setRunId(e.target.value);setFocus('');}}><option value="">{sessionWeb?'当前 Pi 会话':'最近一次运行'}</option>{live?.runs?.map(r=><option key={r.id} value={r.id}>{r.id}</option>)}</select>}</section>
    {sessionWeb&&mode==='live'&&<MobileConnection connected={!!live&&!error} origin={live?.mobileOrigin} error={error} mobileStatus={live?.mobileStatus} mobileError={live?.mobileError}/>}
-   {sessionWeb&&mode==='live'&&!error&&live?.review&&<PlanReview review={live.review}/>}
+   {mode==='demo'&&demoStatus==='pending'&&<PlanReview key={replay} review={demoReview} onDecision={decideDemo}/>}
+   {mode==='demo'&&demoStatus==='approved'&&<p className="review-feedback" role="status">{demoAlwaysAllow?'本次演示会话已允许 · ':''}正在启动模拟蜂群…</p>}
+   {mode==='demo'&&demoStatus==='cancelled'&&<p className="review-feedback" role="status">{demoNotice}</p>}
+   {sessionWeb&&mode==='live'&&!error&&live?.review?.status==='pending'&&<PlanReview review={live.review}/>}
+   {(mode!=='demo'||run)&&<>
    <section className="panel overview" ref={board}>
     <Starfield/>
     <div className="overview-content">
@@ -74,6 +89,7 @@ function Workspace(){
    {active&&<AgentDialog key={active.id} agent={active} role={label(active)} state={states[active.state]??active.state} color="var(--accent)" mode={mode} getSource={()=>cards.current.get(active.id)} onClose={()=>setFocus('')}/>}
    {error&&run&&<p role="alert" className="error">{error} · 当前显示上次成功读取的数据。</p>}
    {paths.map(({id,legs})=><Signals key={id} paths={legs}/>)}
+   </>}
   </main><footer>PI SWARM WEB <span>本地工作台 · {mode==='demo'?'模拟数据':sessionWeb?'当前 Pi 会话':live?.piEnabled?'观察 + 独立 Pi 请求':'只读观察'}</span></footer>
  </div>;
 }
