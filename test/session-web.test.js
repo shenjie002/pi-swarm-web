@@ -34,7 +34,7 @@ async function fixture(t,config){
   });
   req.on('error',reject);req.end(body&&JSON.stringify(body));
  });
- return {send,url,token,posted};
+ return {send,url,token,posted,web};
 }
 
 test('default bridge keeps the loopback host and authenticates the API',async t=>{
@@ -70,4 +70,34 @@ test('mobile entry requires a canonical HTTPS origin and a fixed unprivileged po
  for(const [origin,port] of [['http://example.test','5188'],['https://example.test/path','5188'],[mobileOrigin,''],['','5188'],[mobileOrigin,'0']]){
   await assert.rejects(startSessionWeb({mobileOrigin:origin,listenPort:port}),/PI_SWARM_WEB_ORIGIN/);
  }
+});
+
+test('automatic Serve publishes an origin and revokes it on unexpected exit',async t=>{
+ let serveOptions;
+ const {send,token,url}=await fixture(t,{mobileOrigin:'',listenPort:'',tailscale:true,serve:async(port,options)=>{
+  assert.ok(port>0);serveOptions=options;return new URL(mobileOrigin);
+ }});
+ const auth={Authorization:'Bearer '+token};
+ const status=JSON.parse((await send('/api/swarm',{headers:auth})).data);
+ assert.equal(status.mobileOrigin,mobileOrigin);
+ assert.equal(status.mobileStatus,'ready');
+ const Host=new URL(mobileOrigin).host;
+ const body={run:'run1',recipient:null,prompt:'hi'};
+ assert.equal((await send('/api/swarm-message',{headers:{...auth,Host,Origin:mobileOrigin,'Content-Type':'application/json'},body})).status,200);
+ assert.notEqual(url.host,Host);
+ serveOptions.onExit();
+ assert.equal((await send('/api/swarm',{headers:{...auth,Host}})).status,403);
+ assert.equal(JSON.parse((await send('/api/swarm',{headers:auth})).data).mobileStatus,'error');
+});
+
+test('Serve failure leaves the local workspace available and closing aborts Serve',async t=>{
+ let signal;
+ const {send,token,web}=await fixture(t,{mobileOrigin:'',listenPort:'',tailscale:true,serve:async(_port,options)=>{
+  signal=options.signal;throw new Error('Serve unavailable');
+ }});
+ const result=await send('/api/swarm',{headers:{Authorization:'Bearer '+token}});
+ assert.equal(result.status,200);
+ assert.equal(JSON.parse(result.data).mobileError,'Serve unavailable');
+ web.close();
+ assert.equal(signal.aborted,true);
 });

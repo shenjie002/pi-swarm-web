@@ -54,7 +54,7 @@ function Workspace(){
   <header><div className="brand"><span className="logo"><Hexagon size={23}/></span><div><strong>Pi Swarm</strong><small>蜂群控制台</small></div></div><div className="workspace-nav"><a className="workspace-home" href="#home"><ArrowLeft size={14}/> 首页</a><nav aria-label="数据来源"><button aria-pressed={mode==='demo'} className={mode==='demo'?'selected':''} onClick={()=>changeMode('demo')}>演示</button><button aria-pressed={mode==='live'} className={mode==='live'?'selected':''} onClick={()=>changeMode('live')}>本地运行</button></nav></div></header>
   <main ref={stage}>
    <section className="intro"><div><div className="eyebrow"><Activity size={14}/> SWARM WORKSPACE</div><h1>蜂群总览</h1><p>在同一面板向 Pi 提问、追踪协作与查看 Agent 记录。</p></div>{mode==='demo'?<button className="action" onClick={startReplay}><CirclePlay size={17}/> 重播演示</button>:<select aria-label="选择蜂群运行" disabled={sessionWeb} value={runId} onChange={e=>{setRunId(e.target.value);setFocus('');}}><option value="">{sessionWeb?'当前 Pi 会话':'最近一次运行'}</option>{live?.runs?.map(r=><option key={r.id} value={r.id}>{r.id}</option>)}</select>}</section>
-   {sessionWeb&&mode==='live'&&<MobileConnection connected={!!live&&!error} origin={live?.mobileOrigin} error={error}/>}
+   {sessionWeb&&mode==='live'&&<MobileConnection connected={!!live&&!error} origin={live?.mobileOrigin} error={error} mobileStatus={live?.mobileStatus} mobileError={live?.mobileError}/>}
    <section className="panel overview" ref={board}>
     <Starfield/>
     <div className="overview-content">

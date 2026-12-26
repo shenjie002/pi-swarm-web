@@ -4,6 +4,8 @@
 
 Pi Swarm Web is a local dashboard for following a swarm as agents divide work, hand off tasks, and verify results. Try the built-in demo from the interactive hive landing page, or connect to a swarm in your current Pi session.
 
+**Optional remote access from your phone:** Use [Tailscale](https://tailscale.com/download) on both devices and [Tailscale Serve](#remote-access-with-tailscale-serve-optional) to follow the swarm and message agents from a mobile browser. No cloud server, self-hosted VPN, or relay to run. Local use does not require Tailscale.
+
 ## Preview
 
 ### Hive landing page
@@ -57,13 +59,25 @@ Launch Pi with `PI_SWARM_UI=web pi` if you want regular `/swarm` commands to ope
 
 The phone is a dashboard. Pi and pi-swarm run on the computer, where starting a swarm and approving its plan remain terminal actions. The phone can follow the run, view agent activity, and message the coordinator or a selected agent.
 
-Build with `npm run build` and use a Pi plugin with the web bridge enabled. Set up a private HTTPS reverse proxy (for example, Caddy bound to a private VPN address) that preserves the public-facing Host and Origin headers and forwards to `127.0.0.1:5188`. Use a certificate trusted by your phone and do not expose this proxy to the public internet. Launch one Pi web session per configured port:
+Build with `npm run build` on the computer and make sure your Pi plugin has the web bridge enabled (see above). Then choose one of these private HTTPS options.
 
-~~~sh
-PI_SWARM_WEB_ORIGIN=https://swarm.example.net PI_SWARM_WEB_PORT=5188 pi
-~~~
+### Remote access with Tailscale Serve (optional)
 
-Run `/swarm web`, expand the phone connection panel on the computer and open the copied link on your phone. Keep the link private; `/swarm web off` revokes it. In Android Chrome use Add to Home screen or Install; in iPhone Safari use Share → Add to Home Screen. If the home screen app opens without a session, paste the same link into its computer connection form. The app requires an online computer and is not a native or offline app.
+1. Install [Tailscale](https://tailscale.com/download) on the computer and phone, join the same tailnet, and make sure the phone is allowed to reach the computer. Enable MagicDNS and HTTPS certificates in the Tailscale admin console. The phone does not need Pi Swarm Web or TailRemote installed.
+2. Start Pi with the following command, then run `/swarm web`. The workspace automatically starts a private HTTPS endpoint with [Tailscale Serve](https://tailscale.com/kb/1312/serve); no manual Serve or Caddy setup is required.
+
+   ~~~sh
+   PI_SWARM_WEB_TAILSCALE=1 pi
+   ~~~
+
+3. On the computer, expand the phone connection panel and copy the link into your phone’s browser. Keep Tailscale connected over cellular data. No viewer app is needed; this feature uses a copied link rather than QR pairing.
+4. Run `/swarm web off` or quit Pi to close this endpoint and revoke the link. Other Serve routes are not changed. Automatic mode uses HTTPS port `8443`; if it is occupied, the local workspace still works and explains why remote access could not start. Do not enable Funnel for this endpoint or combine automatic mode with `PI_SWARM_WEB_ORIGIN` / `PI_SWARM_WEB_PORT`.
+
+### Use an existing private HTTPS reverse proxy
+
+If you already have a private network and reverse proxy, Tailscale is not required. Forward the private HTTPS origin to `127.0.0.1:5188`, preserving the incoming `Host` and `Origin` headers, and use a certificate trusted by the phone. Launch Pi with `PI_SWARM_WEB_ORIGIN` set to the actual HTTPS origin and `PI_SWARM_WEB_PORT` set to the bridge port. Then run `/swarm web` and copy the phone connection link from the computer. Only one Pi web session can use a given local port at a time.
+
+**Keep the connection link private.** It is a credential for the current session. In Android Chrome use Add to Home screen or Install; in iPhone Safari use Share → Add to Home Screen. If the home screen app opens without a session, paste the same link into its computer connection form. The app requires an online computer and is not a native or offline app.
 
 ## Standalone read-only monitoring
 

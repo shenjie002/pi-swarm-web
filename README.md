@@ -4,6 +4,8 @@
 
 Pi Swarm Web 是一个本地蜂群工作台。进入互动蜂巢首页后，可以观察 Agent 的分工、消息交接和验证过程，或连接当前 Pi 会话里的 pi-swarm 蜂群。
 
+**可选的手机远程访问：** 电脑和手机接入 [Tailscale](https://tailscale.com/download) 后，可以通过 [Tailscale Serve](#用-tailscale-serve-远程访问可选) 在手机浏览器里查看蜂群、向 Agent 发消息。不用自建云服务器、VPN 服务端或中继服务；本机使用不需要 Tailscale。
+
 ## 界面预览
 
 ### 蜂巢首页
@@ -57,18 +59,23 @@ npm run dev
 
 手机是工作台，**Pi 和 pi-swarm 仍在电脑上运行**。手机可以查看当前蜂群、打开 Agent 记录、向协调者或指定成员发消息。启动蜂群及确认计划仍在电脑上的 Pi 终端进行；电脑休眠、断网或退出 Pi 后，手机无法继续操作。
 
-1. 在电脑上构建网页（`npm run build`），确认已有支持 `/swarm web` 的 pi-swarm。没接过网页桥接的话，先按上面的说明运行 `npm run connect:pi`。
-2. 在电脑和手机间建立私有网络（例如 Tailscale），再在电脑上配置**只对私有网络开放的 HTTPS 反向代理**，把手机访问的域名转发到 `127.0.0.1:5188`。代理应保留原始 `Host` 和 `Origin`，手机必须信任该域名的证书。不要用 Funnel、路由器端口转发或公开代理。
-3. 用该 HTTPS 地址和本地端口启动 Pi，例如（替换示例域名）：
+先在电脑上运行 `npm run build`，并确认 Pi 插件已启用网页桥接（见上面的「连接当前 Pi 会话」）。然后任选一种私有 HTTPS 入口。
 
-~~~sh
-PI_SWARM_WEB_ORIGIN=https://swarm.example.net PI_SWARM_WEB_PORT=5188 pi
-~~~
+### 用 Tailscale Serve 远程访问（可选）
 
-4. 在 Pi 中运行 `/swarm web`。电脑网页展开「连接手机」，复制链接到手机浏览器打开。链接是当前会话的访问凭证，不要公开分享。`/swarm web off` 会使旧链接失效。固定端口一次供一个 Pi 网页会话使用。
-5. 安卓 Chrome 用菜单「添加到主屏幕」或「安装」；iPhone Safari 用分享菜单「添加到主屏幕」。如果从主屏幕打开时未连接，在「连接电脑上的 Pi」贴入同一个链接。主屏幕版仍需联网，不是 APK / IPA，也不支持离线执行。
+1. 在电脑和手机上安装 [Tailscale](https://tailscale.com/download)，让两台设备加入同一个 tailnet，并确保手机有权访问电脑。在 Tailscale 管理后台启用 MagicDNS 和 HTTPS 证书。手机不需要安装 Pi Swarm Web 或 TailRemote。
+2. 在电脑上用下面的命令启动 Pi，再运行 `/swarm web`。工作台会自动用 [Tailscale Serve](https://tailscale.com/kb/1312/serve) 开一个私网 HTTPS 入口，不用手配 Caddy 或 Serve。
 
-如果代理由 Caddy 管理，下面是已有可信证书时的示例。把私有地址、域名和证书路径换成自己的，确保仅可信设备能访问：
+   ~~~sh
+   PI_SWARM_WEB_TAILSCALE=1 pi
+   ~~~
+
+3. 在电脑工作台展开「连接手机」，复制链接，用手机浏览器打开。在外面用蜂窝网络时，手机的 Tailscale 需保持连接。当前用复制链接连接，不需要安装观看端，也没有扫码配对。
+4. `/swarm web off` 或退出 Pi 会关闭本次入口并使旧链接失效，不会停止蜂群或修改其他 Serve 配置。自动模式使用 HTTPS 端口 `8443`，端口已被占用时不会覆盖；本机工作台仍可用，并显示原因。不要给这个入口启用 Funnel，也不要把自动模式与 `PI_SWARM_WEB_ORIGIN` / `PI_SWARM_WEB_PORT` 混用。
+
+### 使用已有私有 HTTPS 反向代理
+
+如果已有私网和反向代理，不必装 Tailscale。把私网 HTTPS 入口转发到 `127.0.0.1:5188`，保留客户端请求的 `Host` 和 `Origin`，并使用手机信任的证书。下面是绑定私网地址的 Caddy 示例；替换示例地址、域名和证书路径，确保入口只对可信设备开放：
 
 ~~~caddyfile
 swarm.example.net {
@@ -77,6 +84,10 @@ swarm.example.net {
     reverse_proxy 127.0.0.1:5188
 }
 ~~~
+
+用实际 HTTPS 地址设置 `PI_SWARM_WEB_ORIGIN`，用桥接端口设置 `PI_SWARM_WEB_PORT` 后启动 Pi，再运行 `/swarm web` 并从电脑工作台复制手机连接链接。一个固定本地端口同一时间只能供一个 Pi 网页会话使用。
+
+**保护连接链接。** 它是当前会话的访问凭证，不要公开分享。安卓 Chrome 可用「添加到主屏幕」或「安装」，iPhone Safari 可用「添加到主屏幕」。如果从主屏幕打开时未连接，在「连接电脑上的 Pi」贴入同一个链接。主屏幕版仍需联网，不是 APK / IPA，也不支持离线执行。
 
 ## 独立只读观察
 

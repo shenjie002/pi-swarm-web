@@ -4,14 +4,17 @@ import {readFile,access} from 'node:fs/promises';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {snapshot} from './watch.js';
+import {startTailscaleServe} from './tailscale.js';
 
 const defaultDist=fileURLToPath(new URL('../dist/',import.meta.url));
 const staticFiles=new Set(['manifest.webmanifest','icon-192.png','icon-512.png']);
 const mime={webmanifest:'application/manifest+json',png:'image/png',html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8'};
 
-export async function startSessionWeb({cwd,getRun,post,dist=defaultDist,mobileOrigin=process.env.PI_SWARM_WEB_ORIGIN,listenPort=process.env.PI_SWARM_WEB_PORT}){
+export async function startSessionWeb({cwd,getRun,post,dist=defaultDist,mobileOrigin=process.env.PI_SWARM_WEB_ORIGIN,listenPort=process.env.PI_SWARM_WEB_PORT,tailscale=process.env.PI_SWARM_WEB_TAILSCALE==='1',serve=startTailscaleServe}){
  // A private HTTPS reverse proxy is optional; the backend always binds to loopback.
- let mobile;
+ const remote=new AbortController();
+ let mobile,mobileStatus,mobileError;
+ if(tailscale&&(mobileOrigin||listenPort))throw new Error('Do not combine automatic Tailscale Serve with a custom web origin or port.');
  if(mobileOrigin || listenPort){
   try{mobile=new URL(mobileOrigin);}catch{}
   if(!mobile||mobile.protocol!=='https:'||mobileOrigin!==mobile.origin||!/^\d{1,5}$/.test(listenPort??'')||Number(listenPort)<1024||Number(listenPort)>65535){
@@ -37,7 +40,7 @@ export async function startSessionWeb({cwd,getRun,post,dist=defaultDist,mobileOr
     const state=getRun();
     if(path==='/api/swarm'&&req.method==='GET'){
      const data=state?await snapshot(cwd,state.id):{run:null};
-     return json(200,{configured:true,sessionWeb:true,canSend:!!state?.canSend,run:data.run,runs:[],mobileOrigin:mobile?.origin});
+     return json(200,{configured:true,sessionWeb:true,canSend:!!state?.canSend,run:data.run,runs:[],mobileOrigin:mobile?.origin,mobileStatus,mobileError});
     }
     if(path==='/api/swarm-message'&&req.method==='POST'){
      const origin=req.headers.host===localHost?'http://'+localHost:mobile.origin;
@@ -63,5 +66,16 @@ export async function startSessionWeb({cwd,getRun,post,dist=defaultDist,mobileOr
  });
  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(mobile?Number(listenPort):0,'127.0.0.1',resolve);});
  port=server.address().port;
- return {url:'http://127.0.0.1:'+port+'/#workspace?session='+token,close(){server.close();server.closeAllConnections();}};
+ if(tailscale){
+  mobileStatus='starting';
+  const unavailable=message=>{mobile=undefined;mobileStatus='error';mobileError=message;};
+  Promise.resolve().then(()=>serve(port,{signal:remote.signal,onExit:()=>{
+   if(!remote.signal.aborted)unavailable('Tailscale Serve 已退出，请关闭网页服务后再重新打开。');
+  }})).then(origin=>{
+   if(!remote.signal.aborted&&mobileStatus==='starting'){mobile=origin;mobileStatus='ready';}
+  }).catch(error=>{
+   if(!remote.signal.aborted)unavailable(error?.message||'Tailscale Serve 未启动。');
+  });
+ }
+ return {url:'http://127.0.0.1:'+port+'/#workspace?session='+token,close(){remote.abort();server.close();server.closeAllConnections();}};
 }
